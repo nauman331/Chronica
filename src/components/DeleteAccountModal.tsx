@@ -26,22 +26,23 @@ const DeleteAccountModal: React.FC<DeleteAccountModalProps> = ({ visible, onClos
     const { submit, loading } = useSubmit({ isAuth: true });
 
     const [password, setPassword] = useState('');
+    const [passwordError, setPasswordError] = useState(false);
 
     const handleClose = () => {
         setPassword('');
+        setPasswordError(false);
         onClose();
     };
 
     const handleConfirm = async () => {
         if (!password) {
+            setPasswordError(true);
             return;
         }
 
         const response = await submit('users/me/delete', { password }, { method: 'POST' });
 
-        if (response) {
-            // Success response received
-            setPassword('');
+        if ((response as any)?.status === 'deleted') {
             handleClose();
             dispatch(logout());
         }
@@ -93,13 +94,19 @@ const DeleteAccountModal: React.FC<DeleteAccountModalProps> = ({ visible, onClos
                         <TextInput
                             style={[styles.input, dynamicStyles.input]}
                             value={password}
-                            onChangeText={setPassword}
+                            onChangeText={(value) => {
+                                setPassword(value);
+                                if (value) setPasswordError(false);
+                            }}
                             placeholder="Password"
                             placeholderTextColor={gray}
                             secureTextEntry={true}
                             autoCapitalize="none"
                             autoCorrect={false}
                         />
+                        {passwordError && (
+                            <Text style={[styles.inputError, { color: colors.danger || '#E53935' }]}>Password is required.</Text>
+                        )}
                     </View>
 
                     <View style={styles.modalButtonGroup}>
@@ -177,6 +184,10 @@ const styles = StyleSheet.create({
         borderWidth: 1,
         paddingHorizontal: 16,
         fontSize: 15,
+    },
+    inputError: {
+        fontSize: 12,
+        marginTop: 6,
     },
     modalButtonGroup: {
         flexDirection: 'row',
